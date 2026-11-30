@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#102b50">
+<title>Ujian MATWA - CBT</title>
+<style>
+:root{--navy:#102b50;--blue:#1d4ed8;--pale:#eef4fb;--ink:#172033;--muted:#667085;--line:#d9e1ec;--red:#b42318;--green:#087443}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:20px 16px}header .inner,main{max-width:900px;margin:auto}h1{font-size:22px;margin:0 0 4px}header p{margin:0;color:#d7e4f5;font-size:14px}
+main{padding:20px 14px 50px}.panel,.question{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 2px 8px #12213a08}
+.intro h2{margin:0 0 6px;font-size:20px}.intro p{margin:5px 0;color:var(--muted)}
+.notice{background:#fff7e8;border:1px solid #f3d49a;border-radius:10px;padding:12px 14px;margin-top:14px;font-size:14px}
+button{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:12px 18px;font-size:15px;font-weight:650;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#e8eef8;color:var(--navy)}
+.status{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pill{background:var(--pale);border-radius:99px;padding:6px 11px;font-size:13px;color:var(--navy);font-weight:650}
+.progress{height:8px;background:#e8edf4;border-radius:99px;overflow:hidden;margin-top:12px}.bar{height:100%;width:0;background:#2563eb;transition:width .2s}
+.qhead{display:flex;gap:10px;align-items:flex-start}.number{background:var(--pale);color:var(--navy);font-weight:750;border-radius:8px;padding:4px 9px}.qtext{font-weight:650;flex:1}
+.options{display:grid;gap:9px;margin:15px 0 0 42px}
+.option{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);padding:10px 12px;border-radius:10px;cursor:pointer}
+.option:has(input:checked){border-color:#2563eb;background:#eff6ff}.option input{margin-top:5px;accent-color:#1d4ed8}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:15px}.hidden{display:none!important}
+#warningBox{position:fixed;inset:0;background:#101828b8;display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.modal{background:white;border-radius:16px;max-width:430px;width:100%;padding:22px;text-align:center}.modal h2{color:var(--red);margin:0 0 8px}.modal p{margin:6px 0 16px}
+.result{text-align:center}.score{font-size:42px;font-weight:800;color:var(--navy);margin:8px}
+.small{font-size:13px;color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
+@media(max-width:560px){.options{margin-left:0}.panel,.question{padding:14px}h1{font-size:19px}}
+</style>
+</head>
+<body>
+<header><div class="inner"><h1>Ujian Matematika Wajib (MATWA)</h1><p>Computer Based Test • Persamaan & Fungsi Kuadrat • Komposisi Fungsi • Fungsi Invers</p></div></header>
+<main>
+<section id="intro" class="panel intro">
+<h2>Ujian siap dimulai</h2>
+<p>20 soal pilihan ganda. Pilih satu jawaban paling tepat untuk setiap soal.</p>
+<div class="notice"><b>Peraturan ujian:</b><br>
+• Ujian langsung dimulai tanpa login.<br>
+• Berpindah tab/aplikasi atau kehilangan fokus jendela dapat dihitung sebagai pelanggaran.<br>
+• Maksimal 3 pelanggaran. Pada pelanggaran ke-3, ujian otomatis dikumpulkan dan dianggap selesai.<br>
+• Browser tidak dapat mendeteksi semua pintasan jendela mengambang atau mengunci perangkat sepenuhnya. Pengawasan ini bekerja berdasarkan perubahan visibilitas/fokus yang dilaporkan browser.
+</div>
+<p class="small">Nama dan kelas tidak wajib diisi.</p>
+<p><label>Nama (opsional)<br><input id="studentName" type="text" maxlength="60" placeholder="Nama peserta" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;margin-top:5px"></label></p>
+<p><label>Kelas (opsional)<br><input id="studentClass" type="text" maxlength="30" placeholder="Kelas" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;margin-top:5px"></label></p>
+<button id="startBtn">Mulai Ujian</button>
+</section>
+
+<section id="exam" class="hidden">
+<div class="panel">
+<div class="status"><span class="pill" id="progressText">Soal 1 dari 20</span><span class="pill" id="violationText">Pelanggaran: 0/3</span></div>
+<div class="progress"><div class="bar" id="progressBar"></div></div>
+<p class="small" id="studentLabel"></p>
+</div>
+<div id="questionHost"></div>
+<div class="panel nav"><button class="secondary" id="prevBtn">Sebelumnya</button><button id="nextBtn">Berikutnya</button><button id="submitBtn" class="hidden">Kumpulkan Jawaban</button></div>
+</section>
+
+<section id="result" class="panel result hidden">
+<h2 id="resultTitle">Ujian selesai</h2><div class="score" id="scoreText">0/20</div>
+<p id="resultMessage"></p><p id="resultName"></p>
+<p><b>Jawaban benar:</b> <span id="correctCount"></span> &nbsp; <b>Salah/kosong:</b> <span id="wrongCount"></span></p>
+<p class="small">Hasil ini dihitung di perangkat peserta. File HTML mandiri ini belum mengirim jawaban ke server/guru.</p>
+<button onclick="location.reload()">Tutup / Mulai Ulang</button>
+</section>
+</main>
+<div id="warningBox" class="hidden" role="dialog" aria-modal="true">
+<div class="modal"><h2>Peringatan Ujian!</h2><p id="warningText">Anda terdeteksi meninggalkan halaman ujian.</p><p id="warningCount"></p><button id="continueBtn">Saya Mengerti</button></div>
+</div>
+<footer>Ujian MATWA • Kerjakan dengan jujur dan teliti</footer>
+<script>
+const questions = [
+{q:"Akar-akar dari x² − 7x + 12 = 0 adalah ....",o:["1 dan 12","2 dan 6","3 dan 4","−3 dan −4","−2 dan −6"],a:2},
+{q:"Akar-akar persamaan 2x² − 5x − 3 = 0 adalah ....",o:["3 dan −1/2","−3 dan 1/2","1 dan −3/2","3 dan 1/2","−1 dan 3/2"],a:0},
+{q:"Jumlah akar persamaan 3x² − 8x + 2 = 0 adalah ....",o:["−8/3","8/3","2/3","−2/3","3/8"],a:1},
+{q:"Hasil kali akar persamaan 4x² + 3x − 7 = 0 adalah ....",o:["7/4","−7/4","3/4","−3/4","4/7"],a:1},
+{q:"Diskriminan persamaan x² − 4x + 4 = 0 adalah ....",o:["−4","−2","0","4","8"],a:2},
+{q:"Persamaan x² + x + 5 = 0 memiliki ....",o:["dua akar real berbeda","dua akar real kembar","tidak memiliki akar real","satu akar nol","akar 1 dan 5"],a:2},
+{q:"Sumbu simetri grafik y = 2x² − 8x + 1 adalah ....",o:["x = −2","x = −1","x = 1","x = 2","x = 4"],a:3},
+{q:"Titik puncak y = x² − 4x + 1 adalah ....",o:["(2, −3)","(−2, −3)","(2, 3)","(−2, 3)","(4, 1)"],a:0},
+{q:"Persamaan kuadrat yang akar-akarnya 5 dan −2 adalah ....",o:["x² + 3x − 10 = 0","x² − 3x − 10 = 0","x² − 7x + 10 = 0","x² + 7x − 10 = 0","x² − 3x + 10 = 0"],a:1},
+{q:"Jika α dan β akar x² − 6x + 8 = 0, maka α + β adalah ....",o:["2","4","6","8","−6"],a:2},
+{q:"Relasi {(1,2), (2,3), (3,3)} dari A ke B merupakan ....",o:["bukan fungsi","fungsi","fungsi jika 1 dihapus","fungsi jika 3 dihapus","tidak memiliki domain"],a:1},
+{q:"Manakah relasi berikut yang bukan fungsi?",o:["{(1,2),(2,2)}","{(1,3),(2,4)}","{(1,2),(1,3)}","{(2,5),(3,5)}","{(0,1),(4,1)}"],a:2},
+{q:"Jika f(x)=2x+3 dan g(x)=x−1, maka (f+g)(x) = ....",o:["3x+2","x+2","2x+2","3x+4","2x−4"],a:0},
+{q:"Jika f(x)=x+2 dan g(x)=3x, maka (f−g)(x) = ....",o:["2x+2","−2x+2","4x+2","−2x−2","3x+2"],a:1},
+{q:"Jika f(x)=x−2 dan g(x)=x+4, maka (fg)(x) = ....",o:["x²+2x−8","x²−2x−8","x²+6x+8","2x+2","x²−8"],a:0},
+{q:"Jika f(x)=x+1 dan g(x)=x−2, maka (f/g)(x) = ....",o:["(x−2)/(x+1)","(x+1)/(x−2), x ≠ 2","2x−1","x²−1","1/(x+1)"],a:1},
+{q:"Jika f(x)=2x+1 dan g(x)=x², maka (f∘g)(x) = ....",o:["2x²+1","(2x+1)²","x²+2x","2x+1","x²+1"],a:0},
+{q:"Jika f(x)=x−3 dan g(x)=4x+2, maka (g∘f)(x) = ....",o:["4x−1","4x−10","4x+5","x−1","4x²−1"],a:1},
+{q:"Invers dari f(x)=5x−10 adalah ....",o:["(x−10)/5","(x+10)/5","5x+10","10−5x","1/(5x−10)"],a:1},
+{q:"Jika f(x)=(x−4)/2, maka f⁻¹(x) = ....",o:["2x−4","2x+4","(x+4)/2","x/2−4","4x+2"],a:1}
+];
+let answers = Array(questions.length).fill(null), current=0, violations=0, started=false, finished=false, lastViolation=0, warningPending=false;
+const $=id=>document.getElementById(id);
+function render(){
+ const q=questions[current]; $("progressText").textContent=`Soal ${current+1} dari ${questions.length}`;
+ $("progressBar").style.width=`${answers.filter(x=>x!==null).length/questions.length*100}%`;
+ $("questionHost").innerHTML=`<article class="question"><div class="qhead"><span class="number">${current+1}</span><div class="qtext">${q.q}</div></div><div class="options">${q.o.map((v,i)=>`<label class="option"><input type="radio" name="answer" value="${i}" ${answers[current]===i?"checked":""}><span><b>${"ABCDE"[i]}.</b> ${v}</span></label>`).join("")}</div></article>`;
+ $("questionHost").querySelectorAll("input").forEach(el=>el.addEventListener("change",e=>{answers[current]=Number(e.target.value);updateNav()}));
+ $("prevBtn").disabled=current===0;
+ $("nextBtn").classList.toggle("hidden",current===questions.length-1);
+ $("submitBtn").classList.toggle("hidden",current!==questions.length-1);
+ updateNav();
+}
+function updateNav(){ $("violationText").textContent=`Pelanggaran: ${violations}/3`; $("progressBar").style.width=`${answers.filter(x=>x!==null).length/questions.length*100}%`; }
+function showWarning(reason){
+ if(!started||finished||warningPending)return;
+ const now=Date.now(); if(now-lastViolation<1400)return; lastViolation=now;
+ violations++; warningPending=true; $("violationText").textContent=`Pelanggaran: ${violations}/3`;
+ $("warningText").textContent=reason;
+ $("warningCount").textContent=`Pelanggaran ke-${violations} dari 3. ${violations>=3?"Ujian akan otomatis dikumpulkan.":"Jangan tinggalkan halaman ujian lagi."}`;
+ $("warningBox").classList.remove("hidden");
+ $("continueBtn").textContent=violations>=3?"Lihat Hasil":"Kembali ke Ujian";
+}
+function finish(auto=false){
+ if(finished)return; finished=true; started=false;
+ $("warningBox").classList.add("hidden");
+ const correct=answers.reduce((n,a,i)=>n+(a===questions[i].a?1:0),0);
+ $("exam").classList.add("hidden"); $("intro").classList.add("hidden"); $("result").classList.remove("hidden");
+ $("resultTitle").textContent=auto?"Ujian Otomatis Diselesaikan":"Ujian Selesai";
+ $("scoreText").textContent=`${correct} / ${questions.length}`;
+ $("resultMessage").textContent=auto?`Ujian dihentikan otomatis karena mencapai ${violations} pelanggaran.`:"Jawaban berhasil dikumpulkan. Terima kasih sudah mengerjakan.";
+ $("resultName").textContent=[ $("studentName").value.trim(), $("studentClass").value.trim() ].filter(Boolean).join(" • ");
+ $("correctCount").textContent=correct; $("wrongCount").textContent=questions.length-correct;
+ if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+}
+$("startBtn").addEventListener("click",async()=>{
+ started=true; $("intro").classList.add("hidden"); $("exam").classList.remove("hidden");
+ $("studentLabel").textContent=[ $("studentName").value.trim(), $("studentClass").value.trim() ].filter(Boolean).join(" • ");
+ render();
+ // Fullscreen is best-effort; some mobile browsers may reject it.
+ try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){}
+});
+$("prevBtn").addEventListener("click",()=>{if(current>0){current--;render()}});
+$("nextBtn").addEventListener("click",()=>{if(current<questions.length-1){current++;render()}});
+$("submitBtn").addEventListener("click",()=>{if(confirm("Kumpulkan jawaban sekarang? Jawaban yang kosong akan dihitung salah."))finish(false)});
+$("continueBtn").addEventListener("click",()=>{warningPending=false;$("warningBox").classList.add("hidden");if(violations>=3)finish(true)});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)showWarning("Halaman ujian terdeteksi tidak aktif atau Anda berpindah tab/aplikasi.")});
+window.addEventListener("blur",()=>showWarning("Jendela ujian kehilangan fokus. Jangan membuka aplikasi, pintasan, atau jendela lain selama ujian."));
+document.addEventListener("fullscreenchange",()=>{if(started&&!document.fullscreenElement)showWarning("Mode layar penuh ditutup saat ujian berlangsung.")});
+</script>
+</body>
+</html>
